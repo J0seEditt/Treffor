@@ -20,7 +20,7 @@ function contarSubtarefas(subtarefas = []) {
       concluidas += aninhadas.concluidas;
     }
   }
-
+                       
   return { total, concluidas };
 }
 
@@ -167,7 +167,7 @@ export default function CartaoTarefa({
       )}
 
       <div className="secao-subtarefas">
-        <div className="rotulo-subtarefas">Subtarefas (MongoDB)</div>
+        <div className="rotulo-subtarefas">Subtarefas </div>
 
         <ArvoreSubtarefas
           tarefaId={tarefa.id}

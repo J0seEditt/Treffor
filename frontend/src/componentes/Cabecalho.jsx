@@ -4,9 +4,7 @@ export default function Cabecalho({ usuario, aoSair }) {
       <div className="conteudo-cabecalho">
         <div className="marca-cabecalho">
           <h1 className="titulo-cabecalho">Minhas Tarefas</h1>
-          <span className="subtitulo-cabecalho">SQLite + MongoDB</span>
         </div>
-
         {usuario && (
           <div className="usuario-cabecalho">
             <span>Olá, {usuario.nomeUsuario}</span>

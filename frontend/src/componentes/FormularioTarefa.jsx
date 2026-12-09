@@ -74,7 +74,7 @@ export default function FormularioTarefa({ aoCriarTarefa }) {
         >
           {mostrarObservacoes
             ? 'Ocultar observação'
-            : '+ Adicionar observação (MongoDB)'}
+            : '+ Adicionar observação'}
         </button>
 
         {mostrarObservacoes && (
