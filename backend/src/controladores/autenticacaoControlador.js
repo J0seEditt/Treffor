@@ -11,10 +11,6 @@ function gerarToken(usuario) {
   );
 }
 
-/**
- * POST /api/autenticacao/registrar
- * Cria uma nova conta de usuário no banco relacional (SQLite) e retorna o JWT.
- */
 async function registrar(req, res, next) {
   try {
     const nomeUsuario =
@@ -29,7 +25,6 @@ async function registrar(req, res, next) {
       return res.status(400).json({ erro: 'A senha deve ter pelo menos 4 caracteres.' });
     }
 
-    // [BANCO RELACIONAL - SQL] Verifica se o nome de usuário já existe na tabela `usuarios`
     const usuarioExistente = buscarUsuarioPorNome(nomeUsuario);
     if (usuarioExistente) {
       return res.status(409).json({ erro: 'Este nome de usuário já está em uso.' });
@@ -37,7 +32,6 @@ async function registrar(req, res, next) {
 
     const senhaHash = await bcrypt.hash(senha, 10);
 
-    // [BANCO RELACIONAL - SQL] Insere o usuário cadastrado na tabela `usuarios`
     const novoUsuario = criarUsuario(nomeUsuario, senhaHash);
     const token = gerarToken(novoUsuario);
 
@@ -53,10 +47,6 @@ async function registrar(req, res, next) {
   }
 }
 
-/**
- * POST /api/autenticacao/entrar
- * Autentica o usuário consultando o banco relacional (SQLite) e emite o JWT.
- */
 async function entrar(req, res, next) {
   try {
     const nomeUsuario =

@@ -1,13 +1,5 @@
 const mongoose = require('mongoose');
 
-/**
- * [BANCO NÃO RELACIONAL - MONGODB]
- * Schema responsável por armazenar os dados flexíveis de cada tarefa:
- * - tarefaSqlId: chave lógica que vincula este documento ao `tarefas.id` do banco relacional SQL.
- * - usuarioId: referência ao usuário proprietário no SQL para dupla validação.
- * - observacoes: campo flexível de observações/detalhes adicionais.
- * - subtarefas: árvore aninhada (recursiva) de subtarefas, aproveitando documentos do MongoDB.
- */
 const esquemaDetalhesTarefa = new mongoose.Schema(
   {
     tarefaSqlId: {
@@ -26,7 +18,6 @@ const esquemaDetalhesTarefa = new mongoose.Schema(
       default: '',
       trim: true,
     },
-    // Cada item em `subtarefas` possui: { id: string, titulo: string, concluida: boolean, subtarefas: [...] }
     subtarefas: {
       type: [mongoose.Schema.Types.Mixed],
       default: [],
@@ -40,9 +31,6 @@ const esquemaDetalhesTarefa = new mongoose.Schema(
 
 const DetalhesTarefa = mongoose.model('DetalhesTarefa', esquemaDetalhesTarefa);
 
-/**
- * Cria um novo nó de subtarefa com ObjectId único do MongoDB e lista filha vazia.
- */
 function criarNoSubtarefa(titulo) {
   return {
     id: new mongoose.Types.ObjectId().toString(),
@@ -52,10 +40,6 @@ function criarNoSubtarefa(titulo) {
   };
 }
 
-/**
- * Insere uma nova subtarefa na raiz da árvore (se subtarefaPaiId for nulo)
- * ou de forma recursiva dentro de uma subtarefa existente.
- */
 function adicionarSubtarefaNaArvore(arvore, subtarefaPaiId, titulo) {
   const novoNo = criarNoSubtarefa(titulo);
 
@@ -84,9 +68,6 @@ function adicionarSubtarefaNaArvore(arvore, subtarefaPaiId, titulo) {
   return { adicionada: false, no: null };
 }
 
-/**
- * Percorre a árvore recursivamente para marcar/desmarcar uma subtarefa pelo seu ID.
- */
 function alternarSubtarefaNaArvore(arvore, subtarefaId, concluida) {
   for (const no of arvore) {
     if (no.id === subtarefaId) {
@@ -104,9 +85,7 @@ function alternarSubtarefaNaArvore(arvore, subtarefaId, concluida) {
   return false;
 }
 
-/**
- * Remove uma subtarefa (e suas eventuais subtarefas filhas) recursivamente da árvore.
- */
+
 function excluirSubtarefaDaArvore(arvore, subtarefaId) {
   for (let i = 0; i < arvore.length; i += 1) {
     if (arvore[i].id === subtarefaId) {

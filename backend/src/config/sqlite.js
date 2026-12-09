@@ -3,14 +3,10 @@ const path = require('path');
 const { DatabaseSync } = require('node:sqlite');
 const { CAMINHO_SQLITE } = require('./ambiente');
 
-// Instância única da conexão com o banco relacional SQLite
 let bancoSql = null;
 
 /**
- * [BANCO RELACIONAL - SQL]
- * Inicializa a conexão com o SQLite e cria as tabelas relacionais:
- * - usuarios: cadastro e autenticação dos usuários
- * - tarefas: metadados estruturados das tarefas principais vinculados ao usuário (FK)
+[SQL]
  */
 function iniciarBancoSql(caminhoCustomizado) {
   if (bancoSql) {
@@ -29,13 +25,10 @@ function iniciarBancoSql(caminhoCustomizado) {
     bancoSql = new DatabaseSync(':memory:');
   }
 
-  // Garante integridade referencial das chaves estrangeiras (FOREIGN KEY)
   bancoSql.exec('PRAGMA foreign_keys = ON;');
   if (caminhoAlvo !== ':memory:') {
     bancoSql.exec('PRAGMA journal_mode = WAL;');
   }
-
-  // Tabela relacional de usuários (autenticação)
   bancoSql.exec(`
     CREATE TABLE IF NOT EXISTS usuarios (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -45,8 +38,6 @@ function iniciarBancoSql(caminhoCustomizado) {
     );
   `);
 
-  // Tabela relacional das tarefas principais (metadados estruturados)
-  // Os detalhes flexíveis e a árvore de subtarefas ficam no MongoDB ligados por tarefas.id
   bancoSql.exec(`
     CREATE TABLE IF NOT EXISTS tarefas (
       id INTEGER PRIMARY KEY AUTOINCREMENT,

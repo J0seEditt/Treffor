@@ -6,10 +6,7 @@ const {
   excluirSubtarefaDaArvore,
 } = require('../modelos/detalhesTarefaMongoModelo');
 
-/**
- * Combina os metadados estruturados do SQLite com os dados flexíveis do MongoDB
- * em um único objeto de tarefa para o frontend.
- */
+
 function mesclarTarefaComDetalhes(tarefaSql, documentoMongo) {
   return {
     id: tarefaSql.id,
@@ -24,16 +21,10 @@ function mesclarTarefaComDetalhes(tarefaSql, documentoMongo) {
       : [],
   };
 }
-
-/**
- * Busca (ou cria sob demanda) o documento no MongoDB vinculado ao ID da tarefa no SQLite.
- */
 async function obterOuCriarDetalhesMongo(tarefaSqlId, usuarioId) {
-  // [BANCO NÃO RELACIONAL - MONGODB] Consulta documento vinculado por tarefaSqlId
   let detalhes = await DetalhesTarefa.findOne({ tarefaSqlId, usuarioId });
 
   if (!detalhes) {
-    // [BANCO NÃO RELACIONAL - MONGODB] Cria documento vazio caso ainda não exista
     detalhes = await DetalhesTarefa.create({
       tarefaSqlId,
       usuarioId,
@@ -45,18 +36,12 @@ async function obterOuCriarDetalhesMongo(tarefaSqlId, usuarioId) {
   return detalhes;
 }
 
-/**
- * GET /api/tarefas
- * Fluxo híbrido de leitura:
- * 1. Consulta tarefas filtradas no banco relacional (SQLite).
- * 2. Consulta todos os documentos de subtarefas/detalhes correspondentes no MongoDB em lote.
- * 3. Mescla os resultados pelo campo `id` (SQL) === `tarefaSqlId` (MongoDB).
- */
+
 async function listarTarefas(req, res, next) {
   try {
     const { prioridade, status } = req.query;
 
-    // [BANCO RELACIONAL - SQL] Busca tarefas principais do usuário com filtros de prioridade/status
+
     const tarefasSql = tarefaSqlModelo.listarTarefasPorUsuario(req.usuario.id, {
       prioridade,
       status,
@@ -67,8 +52,6 @@ async function listarTarefas(req, res, next) {
     }
 
     const idsTarefas = tarefasSql.map((tarefa) => tarefa.id);
-
-    // [BANCO NÃO RELACIONAL - MONGODB] Busca os detalhes e árvores de subtarefas pelos IDs do SQL
     const documentosMongo = await DetalhesTarefa.find({
       tarefaSqlId: { $in: idsTarefas },
       usuarioId: req.usuario.id,
@@ -88,12 +71,6 @@ async function listarTarefas(req, res, next) {
   }
 }
 
-/**
- * POST /api/tarefas
- * Fluxo híbrido de criação:
- * 1. Salva título, prioridade, status inicial e usuario_id no banco relacional (SQLite).
- * 2. Usa o ID gerado pelo SQLite para criar o documento flexível no MongoDB (observações + árvore de subtarefas).
- */
 async function criarTarefa(req, res, next) {
   let tarefaSqlCriada = null;
 
@@ -113,15 +90,12 @@ async function criarTarefa(req, res, next) {
         .json({ erro: 'Prioridade inválida. Use Baixa, Média ou Alta.' });
     }
 
-    // [BANCO RELACIONAL - SQL] Salva metadados principais da tarefa na tabela `tarefas`
     tarefaSqlCriada = tarefaSqlModelo.criarTarefa({
       titulo,
       prioridade,
       usuarioId: req.usuario.id,
     });
 
-    // [BANCO NÃO RELACIONAL - MONGODB] Salva detalhes flexíveis e árvore inicial de subtarefas
-    // vinculando ao registro relacional através de `tarefaSqlId`
     const detalhesMongo = await DetalhesTarefa.create({
       tarefaSqlId: tarefaSqlCriada.id,
       usuarioId: req.usuario.id,
@@ -133,7 +107,6 @@ async function criarTarefa(req, res, next) {
       tarefa: mesclarTarefaComDetalhes(tarefaSqlCriada, detalhesMongo),
     });
   } catch (erro) {
-    // Compensação simples: se falhar ao gravar no MongoDB após gravar no SQL, desfaz no SQL
     if (tarefaSqlCriada) {
       try {
         tarefaSqlModelo.excluirTarefa(tarefaSqlCriada.id, req.usuario.id);
@@ -144,11 +117,6 @@ async function criarTarefa(req, res, next) {
     return next(erro);
   }
 }
-
-/**
- * PATCH /api/tarefas/:id
- * Atualiza status de conclusão (ou título/prioridade) da tarefa principal no SQLite.
- */
 async function atualizarTarefa(req, res, next) {
   try {
     const tarefaId = Number(req.params.id);
@@ -167,7 +135,6 @@ async function atualizarTarefa(req, res, next) {
         .json({ erro: 'Prioridade inválida. Use Baixa, Média ou Alta.' });
     }
 
-    // [BANCO RELACIONAL - SQL] Atualiza os dados estruturados da tarefa principal
     const tarefaSqlAtualizada = tarefaSqlModelo.atualizarTarefa(
       tarefaId,
       req.usuario.id,
@@ -182,7 +149,6 @@ async function atualizarTarefa(req, res, next) {
       return res.status(404).json({ erro: 'Tarefa não encontrada.' });
     }
 
-    // [BANCO NÃO RELACIONAL - MONGODB] Consulta detalhes/subtarefas para retornar o objeto completo
     const detalhesMongo = await DetalhesTarefa.findOne({
       tarefaSqlId: tarefaId,
       usuarioId: req.usuario.id,
@@ -196,10 +162,6 @@ async function atualizarTarefa(req, res, next) {
   }
 }
 
-/**
- * DELETE /api/tarefas/:id
- * Fluxo híbrido de exclusão: remove a tarefa principal no SQLite E seu documento no MongoDB.
- */
 async function excluirTarefa(req, res, next) {
   try {
     const tarefaId = Number(req.params.id);
@@ -207,13 +169,11 @@ async function excluirTarefa(req, res, next) {
       return res.status(400).json({ erro: 'ID de tarefa inválido.' });
     }
 
-    // [BANCO RELACIONAL - SQL] Exclui a tarefa da tabela `tarefas` validando o proprietário
     const excluidaDoSql = tarefaSqlModelo.excluirTarefa(tarefaId, req.usuario.id);
     if (!excluidaDoSql) {
       return res.status(404).json({ erro: 'Tarefa não encontrada.' });
     }
 
-    // [BANCO NÃO RELACIONAL - MONGODB] Exclui também a árvore de subtarefas e observações vinculadas
     await DetalhesTarefa.deleteOne({
       tarefaSqlId: tarefaId,
       usuarioId: req.usuario.id,
@@ -225,10 +185,6 @@ async function excluirTarefa(req, res, next) {
   }
 }
 
-/**
- * PATCH /api/tarefas/:id/detalhes
- * Atualiza as observações/detalhes flexíveis armazenados exclusivamente no MongoDB.
- */
 async function atualizarDetalhesTarefa(req, res, next) {
   try {
     const tarefaId = Number(req.params.id);
@@ -236,7 +192,6 @@ async function atualizarDetalhesTarefa(req, res, next) {
       return res.status(400).json({ erro: 'ID de tarefa inválido.' });
     }
 
-    // [BANCO RELACIONAL - SQL] Valida se a tarefa existe e pertence ao usuário autenticado
     const tarefaSql = tarefaSqlModelo.buscarTarefaPorIdEUsuario(tarefaId, req.usuario.id);
     if (!tarefaSql) {
       return res.status(404).json({ erro: 'Tarefa não encontrada.' });
@@ -244,8 +199,6 @@ async function atualizarDetalhesTarefa(req, res, next) {
 
     const observacoes =
       typeof req.body?.observacoes === 'string' ? req.body.observacoes.trim() : '';
-
-    // [BANCO NÃO RELACIONAL - MONGODB] Atualiza o campo flexível `observacoes` no documento da tarefa
     const detalhesMongo = await DetalhesTarefa.findOneAndUpdate(
       { tarefaSqlId: tarefaId, usuarioId: req.usuario.id },
       { $set: { observacoes } },
@@ -260,10 +213,6 @@ async function atualizarDetalhesTarefa(req, res, next) {
   }
 }
 
-/**
- * POST /api/tarefas/:id/subtarefas
- * Adiciona uma nova subtarefa na árvore do MongoDB (na raiz ou dentro de outra subtarefa).
- */
 async function adicionarSubtarefa(req, res, next) {
   try {
     const tarefaId = Number(req.params.id);
@@ -280,14 +229,10 @@ async function adicionarSubtarefa(req, res, next) {
     if (!titulo) {
       return res.status(400).json({ erro: 'O título da subtarefa é obrigatório.' });
     }
-
-    // [BANCO RELACIONAL - SQL] Confirma existência e propriedade da tarefa principal no SQL
     const tarefaSql = tarefaSqlModelo.buscarTarefaPorIdEUsuario(tarefaId, req.usuario.id);
     if (!tarefaSql) {
       return res.status(404).json({ erro: 'Tarefa não encontrada.' });
     }
-
-    // [BANCO NÃO RELACIONAL - MONGODB] Carrega documento de subtarefas e insere nó na árvore
     const detalhesMongo = await obterOuCriarDetalhesMongo(tarefaId, req.usuario.id);
     const { adicionada } = adicionarSubtarefaNaArvore(
       detalhesMongo.subtarefas,
@@ -310,10 +255,6 @@ async function adicionarSubtarefa(req, res, next) {
   }
 }
 
-/**
- * PATCH /api/tarefas/:id/subtarefas/:subtarefaId
- * Marca ou desmarca uma subtarefa em qualquer nível da árvore armazenada no MongoDB.
- */
 async function alternarSubtarefa(req, res, next) {
   try {
     const tarefaId = Number(req.params.id);
@@ -323,13 +264,12 @@ async function alternarSubtarefa(req, res, next) {
       return res.status(400).json({ erro: 'ID de tarefa inválido.' });
     }
 
-    // [BANCO RELACIONAL - SQL] Valida propriedade da tarefa no banco relacional
     const tarefaSql = tarefaSqlModelo.buscarTarefaPorIdEUsuario(tarefaId, req.usuario.id);
     if (!tarefaSql) {
       return res.status(404).json({ erro: 'Tarefa não encontrada.' });
     }
 
-    // [BANCO NÃO RELACIONAL - MONGODB] Localiza e altera o nó na árvore recursiva de subtarefas
+
     const detalhesMongo = await DetalhesTarefa.findOne({
       tarefaSqlId: tarefaId,
       usuarioId: req.usuario.id,
@@ -359,10 +299,6 @@ async function alternarSubtarefa(req, res, next) {
   }
 }
 
-/**
- * DELETE /api/tarefas/:id/subtarefas/:subtarefaId
- * Remove uma subtarefa (e suas filhas) da árvore no MongoDB.
- */
 async function excluirSubtarefa(req, res, next) {
   try {
     const tarefaId = Number(req.params.id);
@@ -377,8 +313,6 @@ async function excluirSubtarefa(req, res, next) {
     if (!tarefaSql) {
       return res.status(404).json({ erro: 'Tarefa não encontrada.' });
     }
-
-    // [BANCO NÃO RELACIONAL - MONGODB] Remove o nó recursivamente na árvore de subtarefas
     const detalhesMongo = await DetalhesTarefa.findOne({
       tarefaSqlId: tarefaId,
       usuarioId: req.usuario.id,

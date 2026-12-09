@@ -5,11 +5,9 @@ const { conectarMongoDB, desconectarMongoDB } = require('./config/mongodb');
 
 async function iniciarServidor() {
   try {
-    // 1. Conecta ao banco não relacional MongoDB (coleção detalhes_tarefas)
     await conectarMongoDB();
     console.log('Banco não relacional (MongoDB) conectado com sucesso.');
 
-    // 2. Inicializa o banco relacional SQLite (tabelas usuarios e tarefas)
     iniciarBancoSql();
     console.log('Banco relacional (SQLite) inicializado com sucesso.');
 

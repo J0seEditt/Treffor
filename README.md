@@ -33,7 +33,7 @@ Aplicação web simples para gerenciamento de tarefas pessoais desenvolvida para
 ## Pré-requisitos
 
 - **Node.js** 22+ (testado no Node.js 26, utilizando o módulo nativo `node:sqlite`)
-- **MongoDB** em execução local (`mongodb://127.0.0.1:27017`) ou uma URI do **MongoDB Atlas**
+- **MongoDB** em execução local (`mongodb://127.0.0.1:27017`), uma URI do **MongoDB Atlas**, ou o modo local embutido (`npm run dev:local`)
 
 ## Como Instalar e Rodar
 
@@ -46,7 +46,7 @@ cp .env.example .env
 npm run dev
 ```
 
-> **Observação:** No arquivo `backend/.env`, ajuste `MONGODB_URI` com a sua URI do MongoDB local ou MongoDB Atlas. O arquivo SQLite será criado automaticamente em `backend/data/database.sqlite`.
+> **Observação:** No arquivo `backend/.env`, ajuste `MONGODB_URI` com a sua URI do MongoDB local ou MongoDB Atlas. Caso prefira rodar sem instalar o MongoDB ou sem acesso ao Atlas, utilize `npm run dev:local` (ou defina `MONGODB_LOCAL=true` no `.env`): o backend sobe uma instância local embutida persistindo os dados em `backend/data/mongodb` (também usada como fallback automático em desenvolvimento se `MONGODB_URI` falhar). O arquivo SQLite será criado automaticamente em `backend/data/database.sqlite`.
 
 ### 2. Instalar e iniciar o Frontend
 

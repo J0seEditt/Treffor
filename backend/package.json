@@ -5,7 +5,9 @@
   "main": "src/servidor.js",
   "scripts": {
     "start": "node src/servidor.js",
+    "start:local": "node src/servidor.js --local",
     "dev": "node --watch src/servidor.js",
+    "dev:local": "node --watch src/servidor.js --local",
     "test": "node --test tests/*.test.js"
   },
   "dependencies": {

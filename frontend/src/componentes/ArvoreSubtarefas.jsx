@@ -1,9 +1,5 @@
 import { useState } from 'react';
 
-/**
- * Componente recursivo que renderiza a árvore aninhada de subtarefas
- * armazenada no MongoDB para uma tarefa principal.
- */
 export default function ArvoreSubtarefas({
   tarefaId,
   subtarefas,

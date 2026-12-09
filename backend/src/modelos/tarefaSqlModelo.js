@@ -14,11 +14,6 @@ function formatarTarefaSql(linha) {
   };
 }
 
-/**
- * [BANCO RELACIONAL - SQL]
- * Lista as tarefas principais do usuário na tabela SQL `tarefas`,
- * aplicando filtros estruturados de prioridade e status diretamente no SQL.
- */
 function listarTarefasPorUsuario(usuarioId, { prioridade, status } = {}) {
   const banco = obterBancoSql();
   const condicoes = ['usuario_id = ?'];
@@ -46,11 +41,6 @@ function listarTarefasPorUsuario(usuarioId, { prioridade, status } = {}) {
   return linhas.map(formatarTarefaSql);
 }
 
-/**
- * [BANCO RELACIONAL - SQL]
- * Salva os metadados estruturados da nova tarefa principal na tabela `tarefas`.
- * O ID gerado aqui (lastInsertRowid) será usado como chave de ligação no MongoDB.
- */
 function criarTarefa({ titulo, prioridade, usuarioId }) {
   const banco = obterBancoSql();
   const resultado = banco
@@ -73,10 +63,6 @@ function buscarTarefaPorIdEUsuario(tarefaId, usuarioId) {
   return formatarTarefaSql(linha);
 }
 
-/**
- * [BANCO RELACIONAL - SQL]
- * Atualiza status de conclusão (ou título/prioridade) da tarefa principal no SQLite.
- */
 function atualizarTarefa(tarefaId, usuarioId, { concluida, titulo, prioridade }) {
   const banco = obterBancoSql();
   const existente = buscarTarefaPorIdEUsuario(tarefaId, usuarioId);
@@ -109,10 +95,7 @@ function atualizarTarefa(tarefaId, usuarioId, { concluida, titulo, prioridade })
   return buscarTarefaPorIdEUsuario(tarefaId, usuarioId);
 }
 
-/**
- * [BANCO RELACIONAL - SQL]
- * Remove o registro estruturado da tarefa principal da tabela SQL `tarefas`.
- */
+
 function excluirTarefa(tarefaId, usuarioId) {
   const banco = obterBancoSql();
   const resultado = banco
